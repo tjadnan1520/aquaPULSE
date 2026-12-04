@@ -1,0 +1,41 @@
+text,label
+Not a single drop since yesterday,no_water
+our building has zero water,no_water
+supply completely cut off here,no_water
+বাসায় পানি একেবারেই নাই,no_water
+দুই দিন ধরে পানি পাচ্ছি না,no_water
+kalke theke pani pai nai,no_water
+pani ekdom bondho,no_water
+WASA line dry,no_water
+help no water at all,no_water
+ট্যাপে পানি নেই,no_water
+pressure is poor in our lane,low_pressure
+flow from tap is really weak today,low_pressure
+barely any pressure upstairs,low_pressure
+পানির প্রেশার অনেক কম,low_pressure
+খুব ধীরে পানি আসছে,low_pressure
+panir chap nai bollei chole,low_pressure
+olpo olpo pani ashtese,low_pressure
+low water pressure near the school,low_pressure
+চাপ কমে গেছে,low_pressure
+pressure weak in the morning,low_pressure
+a pipe is leaking beside the mosque,visible_leak
+water spraying from a cracked pipe,visible_leak
+burst main near the market,visible_leak
+রাস্তার পাশে পাইপ ফেটে গেছে,visible_leak
+পাইপ থেকে অনবরত পানি পড়ছে,visible_leak
+pipe leak hoye rasta bhije geche,visible_leak
+line phete gese,visible_leak
+leakage at the valve,visible_leak
+ground water bubbling up from pipeline,visible_leak
+লিক হচ্ছে পাইপে,visible_leak
+my bill doubled,other
+the water looks muddy,other
+how do I apply for a connection,other
+street light broken,other
+বিলে ভুল আছে,other
+পানি থেকে গন্ধ আসছে,other
+ড্রেন বন্ধ হয়ে আছে,other
+meter ta noshto bill vul,other
+office hours please,other
+moshar upodrob,other
