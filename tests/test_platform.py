@@ -1,7 +1,6 @@
 def items(client):
     return {i["dma_id"]: i for i in client.get("/api/queue").json()["items"]}
 
-
 def test_baseline_ranking_and_health(client):
     queue = client.get("/api/queue").json()["items"]
     assert queue[0]["dma_id"] == "DMA-GUL-014"
@@ -9,16 +8,13 @@ def test_baseline_ranking_and_health(client):
     assert all(i["assignment"]["auto_dispatch"] is False for i in queue)
     assert client.get("/health").json()["status"] == "ok"
 
-
 def test_invalid_rows_are_rejected_with_reasons(client):
     rejected = [r for r in client.get("/api/ingest/rejections").json() if r["source"] == "invalid_ingest.csv"]
     assert len(rejected) == 6
     assert all(r["reason"] for r in rejected)
 
-
 def test_ground_truth_never_reaches_the_api(client):
     assert "ground_truth" not in client.get("/api/dmas/DMA-GUL-014").text
-
 
 def test_scenario_a_billing_artifact(client):
     client.post("/api/scenarios/a")
