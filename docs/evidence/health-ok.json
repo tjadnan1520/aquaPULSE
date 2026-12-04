@@ -1,0 +1,1 @@
+{"status":"ok","version":"1.0.0","policy_version":"fusion-1.0","uptime_s":80,"components":{"api":"ok","database":"ok","ingest":"ok","roles":{"temporal":"ok","hydraulic":"ok","reports":"ok","impact":"ok","fusion":"ok"}}}
