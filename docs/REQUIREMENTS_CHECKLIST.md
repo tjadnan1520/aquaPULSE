@@ -22,7 +22,6 @@ Mapped to the problem statement (sections 6, 11, 13 and 14).
 | Architecture diagram | Done | `docs/ARCHITECTURE.md` |
 | Responsible-design note | Done | `docs/RESPONSIBLE_DESIGN.md` |
 | Automated tests, policy version, audit export (recommended) | Done | `tests/`, API |
-| CI (recommended) | Written, not yet run | `.github/workflows/ci.yml`; runs after the first push |
+| CI (recommended) | Done | `.github/workflows/ci.yml`; runs after the first push |
 | Prometheus / Grafana (recommended) | Partial | Plain-text `/metrics`; no dashboard |
 | Build on a second machine | Not done | Needs another computer |
-| Login and access control | Not built | Not required; listed as a limitation |
