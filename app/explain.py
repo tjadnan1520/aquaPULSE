@@ -40,7 +40,9 @@ def evidence_lines(item: dict) -> list[str]:
 
 
 def bangla_alert(item: dict) -> str:
-    roles, parts = item["roles"], [f"{item['dma_id']} ({item['name']}) এলাকায় অস্বাভাবিক অবস্থা যাচাই করা প্রয়োজন।"]
+    headline = ("এলাকায় এখন বিশেষ কোনো অস্বাভাবিক ধারা ধরা পড়েনি।" if item["recommended_action"] == "monitor"
+                else "এলাকায় অস্বাভাবিক অবস্থা যাচাই করা প্রয়োজন।")
+    roles, parts = item["roles"], [f"{item['dma_id']} ({item['name']}) {headline}"]
     reports = roles["reports"]
     if reports["available"] and reports["evidence"]["raw_reports"]:
         e = reports["evidence"]

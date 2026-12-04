@@ -15,6 +15,8 @@
 | 7 | Intelligence → fail `fusion`, then restore | Fallback ranker, manual review, no crew suggestion |
 | 8 | Intelligence and System Health | Measured accuracy, load test, logs |
 
+After D or E the replay clock moves a day or more ahead, so areas without a new reading show "metrics are late", confidence 50% or lower and "review required". Say: "We do not stay confident on old data." Press Reset before showing B or C.
+
 If the judge picks only B or C: Reset, then rows 4 or 5. If asked for both: Reset, B, then C.
 
 ## Likely questions

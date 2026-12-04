@@ -3,7 +3,8 @@
 from datetime import datetime
 
 from . import POLICY_VERSION
-from .config import ASSIGN_MIN_PRIORITY, PRIORITY_WEIGHTS, REVIEW_CONFIDENCE, ROLE_WEIGHTS, STALE_CAP
+from .config import (ASSIGN_MIN_PRIORITY, METRIC_LATE_HOURS, PRIORITY_WEIGHTS, REVIEW_CONFIDENCE, ROLE_WEIGHTS,
+                     STALE_CAP)
 from .util import parse_ts
 
 ACTION_CREW = {"acoustic_survey": "acoustic_survey", "field_verification": "acoustic_survey",
@@ -19,7 +20,7 @@ ACTION_TEXT = {
 }
 
 
-def fuse(dma: dict, roles: dict) -> dict:
+def fuse(dma: dict, roles: dict, quality: dict | None = None) -> dict:
     """Return the fused decision for one DMA from its role outputs."""
     temporal, hydraulic, reports, impact = (roles[k] for k in ("temporal", "hydraulic", "reports", "impact"))
     available = {name: roles[name] for name in ROLE_WEIGHTS if roles[name]["available"]}
@@ -61,6 +62,17 @@ def fuse(dma: dict, roles: dict) -> dict:
     elif hydraulic["available"] and hydraulic["feed_status"] == "no_sensor":
         lower(0.75, "no pressure sensor")
 
+    quality = quality or {}
+    age = quality.get("age_hours")
+    late = age is not None and age > METRIC_LATE_HOURS
+    flagged = sorted(set(quality.get("flags", [])) & {"stale", "estimated", "interpolated"})
+    if late:
+        lower(0.60, f"latest metrics are {age} h old", STALE_CAP)
+        conflicts.append(f"DMA metrics are late: latest reading is {age} h old and stale")
+    elif flagged and not stale:
+        lower(0.70, f"metrics flagged {', '.join(flagged)}", STALE_CAP)
+        conflicts.append(f"Latest DMA metrics are flagged {', '.join(flagged)}; treat as stale")
+
     if report_led:
         lower(0.65, "reports high but DMA metrics flat")
         conflicts.append("Citizen reports are high but inflow and night flow are stable")
@@ -95,7 +107,7 @@ def fuse(dma: dict, roles: dict) -> dict:
         action = "monitor"
 
     confidence = round(max(0.05, min(0.95, confidence)), 2)
-    review = bool(confidence < REVIEW_CONFIDENCE or stale or report_led or artifact
+    review = bool(confidence < REVIEW_CONFIDENCE or stale or late or flagged or report_led or artifact
                   or any(not roles[n]["available"] for n in ROLE_WEIGHTS))
 
     alternatives = []

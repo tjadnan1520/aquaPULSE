@@ -120,6 +120,11 @@ async def get_queue():
 @app.get("/api/dmas/{dma_id}")
 def get_dma(dma_id: str):
     current = platform()
+    with current.lock:
+        return _dma_view(current, dma_id)
+
+
+def _dma_view(current: Platform, dma_id: str) -> dict:
     item = current.item(dma_id)
     if not item:
         raise HTTPException(404, "unknown DMA")

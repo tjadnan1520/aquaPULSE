@@ -60,6 +60,8 @@ flowchart TD
 | Condition | Factor |
 |---|---|
 | A signal role unavailable | ×0.70 each |
+| Latest metrics older than 36 h | ×0.60, capped at 0.50 |
+| Latest observed metrics flagged stale, estimated or interpolated | ×0.70, capped at 0.50 |
 | Pressure feed stale or offline | ×0.55, capped at 0.50 |
 | No pressure sensor in the area | ×0.75 |
 | Reports high but metrics flat | ×0.65 |
@@ -68,7 +70,7 @@ flowchart TD
 | Demand surge overlapping a loss signal | ×0.90 |
 | Fewer than 3 observed rows | ×0.80 |
 
-`review_required` is set when confidence is below 0.60, a feed is stale, reports conflict with metrics, there is a billing artifact, or a role is missing.
+`review_required` is set when confidence is below 0.60, a feed or metric reading is stale or late, reports conflict with metrics, there is a billing artifact, or a role is missing.
 
 ## Crew limits
 

@@ -7,7 +7,7 @@ All values are synthetic. IDs, coordinates and polygons do not describe real ass
 | Addition | How | Label |
 |---|---|---|
 | 28 days of metric history per DMA | `app/history.py`, seed 2026, before each DMA's first observed row | `source=generated`, flag `estimated`, green dots mark observed rows in charts |
-| Complaint phrases | `ml/make_report_data.py` | Team-written, used only to train and test the classifier |
+| Complaint phrases | `ml/make_report_data.py` | Drafted with an AI assistant, used only to train and test the classifier |
 | Constructed detector cases | `ml/evaluate.py` | Evaluation only |
 
 Original rows are never modified.

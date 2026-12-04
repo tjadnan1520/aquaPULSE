@@ -18,7 +18,7 @@ No LLM, GPU or external AI service is used.
 - **Languages:** Bangla, English, Banglish.
 - **Features:** `TfidfVectorizer(analyzer="char_wb", ngram_range=(2,4), sublinear_tf=True)` after Unicode NFC, lower-casing, removing chandrabindu and punctuation.
 - **Classifier:** `LogisticRegression(C=10, class_weight="balanced", max_iter=2000, random_state=0)` (scikit-learn 1.9.0).
-- **Training:** at start-up from `ml/report_train.csv`. 504 rows = 72 phrases written by the team × 7 place-name variants. Generator: `ml/make_report_data.py`.
+- **Training:** at start-up from `ml/report_train.csv`. 504 rows = 72 phrases × 7 place-name variants. The phrases were drafted with an AI assistant (Claude); some are taken from or closely resemble Data_Pack reports. Generator: `ml/make_report_data.py`.
 - **Low confidence:** below probability 0.35 the keyword rules decide. If training fails, keyword rules are used.
 
 ## Measured results (`python ml/evaluate.py` → `ml/evaluation.json`)
@@ -50,7 +50,7 @@ other          4  0  1  5
 
 ### How to read this
 
-- Both train and test phrases were written by the same team. Real reports will be harder.
+- Train and test phrases come from the same author (the AI assistant) in one sitting, and Data_Pack wording leaked into training, so they are not independent. Correct classification of Data_Pack reports is not separate evidence. Real reports will be harder.
 - The cross-validation figure (66%) is the more cautious estimate.
 - **Main weakness:** half of unrelated complaints ("water looks muddy", "office hours") are read as supply problems, which can inflate the report score. Fusion limits the effect: reports are 25% of risk, and reports without metric support lead only to field verification.
 - The test set was not used to tune the model.
@@ -72,7 +72,7 @@ Report signal: best channel weight per cluster (call centre 1.0, ward booth 1.0,
 | Demand surge | 0 / 100 |
 | Billing batch | 0 / 100 |
 
-Precision 1.00, recall 0.93. **These cases were built by the same team that wrote the rules, with clean noise. This checks that the logic behaves as intended; it is not field accuracy.**
+Precision 1.00, recall 0.93. **These cases were built by the same author as the rules, with clean noise. This checks that the logic behaves as intended; it is not field accuracy.**
 
 ## Organiser holdout (`holdout_injection.csv`, offline only)
 

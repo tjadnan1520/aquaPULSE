@@ -123,3 +123,31 @@ def test_loss_band_and_stale_caveat(client):
     assert any("kL/day (needs verification)" in line for line in items(client)["DMA-GUL-014"]["evidence_lines"])
     client.post("/api/scenarios/c")
     assert "frozen at 14:32Z" in items(client)["DMA-GUL-014"]["caveat"]
+
+
+def test_late_metrics_never_show_high_confidence(client):
+    client.post("/api/scenarios/d")
+    item = items(client)["DMA-GUL-014"]
+    assert item["confidence"] <= 0.5 and item["review_required"]
+    assert any("late" in c for c in item["conflicts"])
+    assert items(client)["DMA-MDP-007"]["confidence"] > 0.5
+
+
+def test_flagged_metrics_lower_confidence(client):
+    header = "dma_id,ts,metered_consumption_kl,night_flow_kl_h,inflow_kl,data_quality_flags\n"
+    client.post("/api/ingest/metrics", content=header + "DMA-GUL-014,2025-12-01T00:00:00Z,706,21.5,778,stale\n")
+    item = items(client)["DMA-GUL-014"]
+    assert item["confidence"] <= 0.5 and item["review_required"]
+
+
+def test_quiet_area_alert_does_not_claim_a_problem(client):
+    quiet = [i for i in items(client).values() if i["recommended_action"] == "monitor"][0]
+    assert "ধরা পড়েনি" in quiet["bangla_alert"]
+
+
+def test_reassign_changes_owner(client):
+    case = client.post("/api/cases", json={"dma_id": "DMA-GUL-014", "owner": "first_owner"}).json()
+    url = f"/api/cases/{case['id']}/transition"
+    client.post(url, json={"to_status": "escalated", "actor": "op"})
+    moved = client.post(url, json={"to_status": "assigned", "actor": "op", "owner": "second_owner"}).json()
+    assert moved["owner"] == "second_owner"

@@ -129,7 +129,7 @@
     "leak_precision": 1.0,
     "leak_recall": 0.93,
     "injected_leak_size": "night flow +5% to +45%",
-    "warning": "Constructed cases written by the same team as the rules. Not a field accuracy figure."
+    "warning": "Constructed cases from the same author as the rules. Not a field accuracy figure."
   },
   "holdout": [
     {

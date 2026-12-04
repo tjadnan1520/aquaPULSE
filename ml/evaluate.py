@@ -90,7 +90,7 @@ def evaluate_detector(per_kind: int = 100) -> dict:
         "leak_precision": round(tp / (tp + fp), 3) if tp + fp else 0.0,
         "leak_recall": round(tp / (tp + fn), 3) if tp + fn else 0.0,
         "injected_leak_size": "night flow +5% to +45%",
-        "warning": "Constructed cases written by the same team as the rules. Not a field accuracy figure.",
+        "warning": "Constructed cases from the same author as the rules. Not a field accuracy figure.",
     }
 
 

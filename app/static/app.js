@@ -209,7 +209,8 @@ function chart(title, series, key) {
 const MOVE_LABEL = { assigned: "Reassign", acknowledged: "Acknowledge", in_progress: "Start work", resolved: "Resolve", escalated: "Escalate" };
 
 async function detailPanel(id) {
-  const d = await api(`/api/dmas/${encodeURIComponent(id)}`), item = d.item, roles = item.roles, c = d.case;
+  const [d, { crews }] = await Promise.all([api(`/api/dmas/${encodeURIComponent(id)}`), api("/api/state")]);
+  const item = d.item, roles = item.roles, c = d.case;
   const series = d.series.map((r) => ({ ...r, loss: Math.round((r.inflow_kl - r.metered_consumption_kl) * 10) / 10 }));
   const next = { assigned: ["acknowledged", "escalated"], acknowledged: ["in_progress", "escalated"], in_progress: ["resolved", "escalated"], escalated: ["assigned", "resolved"] };
   const tabs = [["why", "Why this rank"], ["trend", "Trends"], ["reports", `Reports (${d.reports.length})`], ["alert", "বাংলা সতর্কবার্তা"]];
@@ -221,11 +222,13 @@ async function detailPanel(id) {
           ${(next[c.status] || []).includes("resolved") ? html`<select id="case-outcome" aria-label="Outcome when resolving">
             <option value="">Outcome: not recorded</option><option value="loss_verified">Loss verified on site</option>
             <option value="false_positive">False positive</option><option value="inconclusive">Inconclusive</option></select>` : ""}</div>
+        ${(next[c.status] || []).includes("assigned") ? html`<div class="actions"><input id="case-new-owner" aria-label="New owner" value="${c.owner}" maxlength="80"><span class="muted">Owner used on Reassign</span></div>` : ""}
         <div class="actions">${(next[c.status] || []).map((s) => html`<button class="btn ${s === "escalated" ? "danger" : "primary"}" data-move="${s}" data-case="${c.id}">${MOVE_LABEL[s]}</button>`)}
           <button class="btn" data-audit="${c.id}">View audit</button></div></div>`
     : html`<div class="case-box"><div class="muted">No open case. Name the owner and assign it.</div><div class="actions">
           <input id="case-owner" aria-label="Case owner" value="${d.work_orders.find((w) => w.status !== "closed")?.assignee_role || "crew_lead_night"}" maxlength="80">
-          <button class="btn primary" data-create="${item.dma_id}" data-crew="${item.assignment.crew_id || ""}">Create and assign case</button></div></div>`;
+          <select id="case-crew" aria-label="Send to crew"><option value="">No crew yet</option>${crews.map((x) => html`<option value="${x.crew_id}" ${x.crew_id === item.assignment.crew_id ? new Safe("selected") : ""}>${x.crew_name} (${label(x.status)})</option>`)}</select>
+          <button class="btn primary" data-create="${item.dma_id}">Create and assign case</button></div></div>`;
 
   return html`<div class="detail-head"><div><div class="muted">Rank #${item.rank}</div><h1>${item.dma_id}</h1><div class="muted">${item.name} · as of ${item.as_of}</div><div>${badges(item)}</div></div>
       ${ring(item.priority, level(item), true)}</div>
@@ -318,8 +321,9 @@ document.addEventListener("click", async (event) => {
     else if (data.replay) { ui.lastReplay = await api(`/api/scenarios/${data.replay}`, { method: "POST" }); toast(`Scenario ${data.replay.toUpperCase()} replayed`); }
     else if (data.audit) { ui.auditCase = data.audit; if (location.hash !== "#cases") { location.hash = "cases"; return; } }
     else if (data.move) { await api(`/api/cases/${data.case}/transition`, { json: { to_status: data.move, actor: operator(), note: document.getElementById("case-note")?.value || "",
-      outcome: data.move === "resolved" ? document.getElementById("case-outcome")?.value || null : null } }); toast(`Case ${label(data.move)}`); }
-    else if (data.create) { await api("/api/cases", { json: { dma_id: data.create, owner: document.getElementById("case-owner").value.trim(), actor: operator(), crew_id: data.crew || null } }); toast("Case created and assigned"); }
+      outcome: data.move === "resolved" ? document.getElementById("case-outcome")?.value || null : null,
+      owner: data.move === "assigned" ? document.getElementById("case-new-owner")?.value.trim() || null : null } }); toast(`Case ${label(data.move)}`); }
+    else if (data.create) { await api("/api/cases", { json: { dma_id: data.create, owner: document.getElementById("case-owner").value.trim(), actor: operator(), crew_id: document.getElementById("case-crew").value || null } }); toast("Case created and assigned"); }
     else if (data.role) { await api(`/api/admin/roles/${data.role}`, { json: { enabled: data.enable === "true" } }); }
     else if ("upload" in data) {
       const file = document.getElementById("upload-file").files[0];

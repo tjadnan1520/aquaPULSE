@@ -93,7 +93,11 @@ class Platform:
             before = len(self.rejections)
             accepted = self._ingest_rows(rows, ReportRow, source)
             known = {r["report_id"] for r in self.reports}
-            fresh = [r for r in accepted if r["report_id"] not in known]
+            fresh = []
+            for report in accepted:
+                if report["report_id"] not in known:
+                    known.add(report["report_id"])
+                    fresh.append(report)
             self.reports.extend(fresh)
             for report in fresh:
                 self._advance(parse_ts(report["ts"]))
@@ -214,15 +218,21 @@ class Platform:
                 "reports": self._run_role("reports", lambda: reports.analyse(prepared, dma_id, self.as_of, cleared)),
                 "impact": self._run_role("impact", lambda: impact.analyse(dma, self.sites, orders, max_population)),
             }
+            newest = self.metrics[dma_id][-1] if self.metrics[dma_id] else None
+            quality = {
+                "age_hours": round((self.as_of - parse_ts(newest["ts"])).total_seconds() / 3600) if newest else None,
+                "flags": newest["data_quality_flags"] if newest and newest.get("source") == "observed" else [],
+            }
             if "fusion" in self.disabled:
                 item = fusion.fallback(dma, orders, roles)
             else:
                 try:
-                    item = fusion.fuse(dma, roles)
+                    item = fusion.fuse(dma, roles, quality)
                 except Exception as error:  # noqa: BLE001
                     log_event("fusion_failed", level="error", dma_id=dma_id, error=str(error))
                     item = fusion.fallback(dma, orders, roles)
-            item["data_flags"] = self.metrics[dma_id][-1]["data_quality_flags"] if self.metrics[dma_id] else []
+            latest = self.metrics[dma_id][-1] if self.metrics[dma_id] else None
+            item["data_flags"] = latest["data_quality_flags"] if latest else []
             item["feed_status"] = self.feeds.get(dma_id, {}).get("feed_status", "no_sensor")
             item["wo_ids"] = [o["wo_id"] for o in orders if o["status"] != "closed"]
             items.append(item)

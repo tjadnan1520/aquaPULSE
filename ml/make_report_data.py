@@ -1,4 +1,4 @@
-"""Write the labelled complaint phrases. All phrases are written by the project team (synthetic).
+"""Write the labelled complaint phrases. All are synthetic, drafted with an AI assistant.
 
 report_train.csv: template phrases x place names.
 report_test.csv : separately worded phrases that are not used in training.
