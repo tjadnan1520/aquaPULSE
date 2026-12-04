@@ -80,4 +80,4 @@ python scripts/load_test.py --url http://localhost:8000
 - [Demo script](docs/DEMO_SCRIPT.md)
 - [Requirement checklist with evidence](docs/REQUIREMENTS_CHECKLIST.md)
 
-Third party: Leaflet 1.9.4 (BSD-2-Clause, in `app/static/vendor/leaflet`), map tiles © OpenStreetMap contributors.
+Third party: Leaflet 1.9.4 (BSD-2-Clause, in `app/static/vendor/leaflet`), Inter font (OFL-1.1, in `app/static/vendor/inter`), map tiles © OpenStreetMap contributors.
