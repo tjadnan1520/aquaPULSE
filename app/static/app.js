@@ -3,7 +3,23 @@
 const view = document.getElementById("view");
 const TITLES = { overview: "Overview", queue: "Priority Queue", map: "Network Map", cases: "Cases & Audit",
   scenarios: "Scenario Replay", intelligence: "Intelligence", health: "System Health" };
-const ui = { selected: null, auditCase: null, lastReplay: null, map: null };
+const ui = { selected: null, auditCase: null, lastReplay: null, map: null, tab: "why" };
+
+const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  map: '<path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/>',
+  case: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5Z"/>',
+  spark: '<path d="M12 3v4m0 10v4M3 12h4m10 0h4M12 8.5l1.2 2.3 2.3 1.2-2.3 1.2-1.2 2.3-1.2-2.3L8.5 12l2.3-1.2Z"/>',
+  pulse: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
+  alert: '<path d="M12 3 2.5 20h19L12 3Zm0 6v5m0 3h.01"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5"/>',
+  x: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
+};
 
 // Every dynamic value goes through esc() or the html`` tag, so report text cannot inject markup.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -12,6 +28,9 @@ const part = (v) => Array.isArray(v) ? v.map(part).join("") : v instanceof Safe 
 const html = (strings, ...values) => new Safe(strings.reduce((out, s, i) => out + s + (i < values.length ? part(values[i]) : ""), ""));
 const label = (s) => String(s ?? "").replaceAll("_", " ");
 const pct = (v) => `${Math.round(v * 100)}%`;
+// Icons are the constants above, never user data, so they are safe to wrap.
+const icon = (name) => new Safe(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`);
+const ring = (value, tone, big = false) => html`<span class="ring ${tone} ${big ? "big" : ""}" style="--v:${Number(value) || 0}"><b>${value}</b></span>`;
 
 async function api(path, options = {}) {
   if (options.json) Object.assign(options, { method: "POST", body: JSON.stringify(options.json), headers: { "Content-Type": "application/json" } });
@@ -58,30 +77,32 @@ function banner(state) {
 const pages = {
   async overview(state) {
     const { items } = await api("/api/queue");
-    const kpi = (value, name, tone = "") => html`<div class="card kpi ${tone}"><div class="value">${value}</div><div class="label">${name}</div></div>`;
+    const kpi = (value, name, glyph, tone = "") => html`<div class="card kpi ${tone}"><div class="kpi-top">${name}<span class="kpi-icon">${icon(glyph)}</span></div><b>${value}</b></div>`;
     return html`
       <div class="grid kpis">
-        ${kpi(state.counts.dmas, "DMAs monitored")}
-        ${kpi(items.filter((i) => i.priority >= 50).length, "High priority", "bad")}
-        ${kpi(state.counts.review_required, "Need human review", "warn")}
-        ${kpi(state.counts.crews_available, "Night crews available", "good")}
-        ${kpi(state.counts.open_work_orders, "Open work orders")}
-        ${kpi(state.counts.rejected_rows, "Rows rejected", "warn")}
+        ${kpi(state.counts.dmas, "Areas monitored", "grid")}
+        ${kpi(items.filter((i) => i.priority >= 50).length, "High priority", "alert", "bad")}
+        ${kpi(state.counts.review_required, "Need review", "eye", "warn")}
+        ${kpi(state.counts.crews_available, "Crews available", "team", "good")}
+        ${kpi(state.counts.open_work_orders, "Open work orders", "case")}
+        ${kpi(state.counts.rejected_rows, "Rows rejected", "x", "warn")}
       </div>
       <div class="grid two">
-        <div class="card"><h2>Top priorities</h2><div class="scroll"><table>
-          <tr><th>#</th><th>DMA</th><th>Priority</th><th>Next safe step</th><th>Status</th></tr>
-          ${items.slice(0, 5).map((i) => html`<tr><td>${i.rank}</td><td><a href="#queue" data-select="${i.dma_id}">${i.dma_id}</a><div class="muted">${i.name}</div></td>
-            <td><b>${i.priority}</b></td><td>${i.action_text}<div class="muted">${assignmentText(i.assignment)}</div></td><td>${badges(i)}</td></tr>`)}
+        <div class="card"><div class="card-head"><h2>Top priorities</h2><a href="#queue">Open queue →</a></div><div class="scroll"><table>
+          <tr><th>Score</th><th>Area</th><th>Next safe step</th><th>Status</th></tr>
+          ${items.slice(0, 5).map((i) => html`<tr><td>${ring(i.priority, level(i))}</td><td><a href="#queue" data-select="${i.dma_id}"><b>${i.dma_id}</b></a><div class="muted">${i.name}</div></td>
+            <td>${i.action_text}<div class="muted">${assignmentText(i.assignment)}</div></td><td>${badges(i)}</td></tr>`)}
         </table></div></div>
-        <div class="card"><h2>Pressure feeds</h2><table>
-          ${state.feeds.map((f) => html`<tr><td>${f.dma_id}<div class="muted">${f.sensor_id}</div></td>
-            <td><span class="badge ${f.feed_status === "live" ? "good" : "bad"}">${f.feed_status}</span><div class="muted">last live ${f.last_live_at}</div></td></tr>`)}
-        </table>
-        <h3>Crews</h3><table>
-          ${state.crews.map((c) => html`<tr><td>${c.crew_name}<div class="muted">${label(c.crew_type)}</div></td>
-            <td><span class="badge ${c.status === "available" ? "good" : ""}">${label(c.status)}</span></td></tr>`)}
-        </table></div>
+        <div class="stack">
+          <div class="card"><div class="card-head"><h2>Pressure feeds</h2></div><table>
+            ${state.feeds.map((f) => html`<tr><td><b>${f.dma_id}</b><div class="muted">last live ${f.last_live_at.slice(11, 16)}Z · ${f.sensor_id}</div></td>
+              <td align="right"><span class="badge ${f.feed_status === "live" ? "good" : "bad"}">${f.feed_status}</span></td></tr>`)}
+          </table></div>
+          <div class="card"><div class="card-head"><h2>Crews</h2></div><table>
+            ${state.crews.map((c) => html`<tr><td><b>${c.crew_name}</b><div class="muted">${label(c.crew_type)}</div></td>
+              <td align="right"><span class="badge ${c.status === "available" ? "good" : c.status === "busy" ? "warn" : ""}">${label(c.status)}</span></td></tr>`)}
+          </table></div>
+        </div>
       </div>`;
   },
 
@@ -90,31 +111,32 @@ const pages = {
     if (!items.some((i) => i.dma_id === ui.selected)) ui.selected = items[0]?.dma_id;
     const detail = ui.selected ? await detailPanel(ui.selected) : "";
     return html`<div class="grid queue-layout"><div>
-      ${items.map((i) => html`<button class="queue-item ${level(i)} ${i.dma_id === ui.selected ? "selected" : ""}" data-select="${i.dma_id}">
-        <span class="rank">#${i.rank}</span>
-        <span><b>${i.dma_id}</b> · ${i.name}<br>${i.patterns.map((p) => html`<span class="badge info">${label(p)}</span>`)}<br>${badges(i)}
-          <div class="muted">${assignmentText(i.assignment)}</div></span>
-        <span class="score"><b>${i.priority}</b><span class="muted">priority<br>risk ${i.risk ?? "n/a"}</span></span></button>`)}
+      ${items.map((i) => html`<button class="queue-item ${i.dma_id === ui.selected ? "selected" : ""}" data-select="${i.dma_id}">
+        ${ring(i.priority, level(i))}
+        <span class="queue-body"><span class="queue-title"><i>#${i.rank}</i><b>${i.dma_id}</b><span class="muted">${i.name}</span></span>
+          <span class="line">${i.patterns.map((x) => html`<span class="badge info">${label(x)}</span>`)}${badges(i)}</span>
+          <span class="muted">risk ${i.risk ?? "n/a"} · ${assignmentText(i.assignment)}</span></span></button>`)}
       </div><div class="card">${detail}</div></div>`;
   },
 
-  async map() { return html`<div id="leaflet"></div><div class="muted">Synthetic coordinates. Shapes exist for 2 of 8 DMAs; others are shown at their centre point. Background © OpenStreetMap contributors (needs internet).</div>`; },
+  async map() { return html`<div class="card map-card"><div id="leaflet"></div><div class="legend muted">
+    <span><i style="background:#e11d48"></i>High priority</span><span><i style="background:#d99706"></i>Watch</span><span><i style="background:#059669"></i>Normal</span><span><i style="background:#0891b2"></i>Clinic, school, hospital</span>
+    <span>Synthetic coordinates. Shapes for 2 of 8 areas. Background © OpenStreetMap (needs internet).</span></div></div>`; },
 
   async cases() {
     const cases = await api("/api/cases");
     const audit = ui.auditCase ? await api(`/api/cases/${Number(ui.auditCase)}/audit`) : [];
-    return html`<div class="card"><h2>Cases</h2>
-      ${cases.length ? html`<div class="scroll"><table><tr><th>Case</th><th>DMA</th><th>Owner</th><th>Crew</th><th>Status</th><th>Next step</th><th></th></tr>
-        ${cases.map((c) => html`<tr><td>#${c.id}<div class="muted">${c.wo_id}</div></td><td><a href="#queue" data-select="${c.dma_id}">${c.dma_id}</a></td>
+    return html`<div class="stack"><div class="card"><div class="card-head"><h2>Cases</h2><a class="btn" href="/api/audit/export" target="_blank" rel="noopener">Export audit</a></div>
+      ${cases.length ? html`<div class="scroll"><table><tr><th>Case</th><th>Area</th><th>Owner</th><th>Crew</th><th>Status</th><th>Next step</th><th></th></tr>
+        ${cases.map((c) => html`<tr><td><b>#${c.id}</b><div class="muted">${c.wo_id}</div></td><td><a href="#queue" data-select="${c.dma_id}">${c.dma_id}</a></td>
           <td>${c.owner}</td><td>${c.crew_id || "not set"}</td><td><span class="badge ${c.status === "resolved" ? "good" : c.status === "escalated" ? "bad" : "info"}">${label(c.status)}</span></td>
-          <td>${c.next_step}</td><td><button class="btn ghost" data-audit="${c.id}">Audit</button></td></tr>`)}</table></div>`
-        : html`<p class="muted">No cases yet. Open a DMA in the Priority Queue and assign one.</p>`}
-      <div class="actions"><a class="btn ghost" href="/api/audit/export" target="_blank" rel="noopener">Export audit (JSON)</a></div></div>
-      ${ui.auditCase ? html`<div class="card" style="margin-top:16px"><h2>Audit history · case #${ui.auditCase}</h2><div class="scroll"><table>
-        <tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Change</th><th>Details</th></tr>
-        ${audit.map((a) => html`<tr><td>${a.at}</td><td>${a.actor}</td><td>${label(a.action)}</td><td>${a.from_status || "–"} → ${a.to_status}</td>
-          <td>${Object.entries(a.details).filter(([k]) => k !== "evidence_snapshot").map(([k, v]) => html`<div><span class="muted">${label(k)}:</span> ${v ?? "–"}</div>`)}</td></tr>`)}
-      </table></div></div>` : ""}`;
+          <td>${c.next_step}</td><td><button class="btn" data-audit="${c.id}">Audit</button></td></tr>`)}</table></div>`
+        : html`<div class="empty">No cases yet. Open an area in the Priority Queue and assign one.</div>`}</div>
+      ${ui.auditCase ? html`<div class="card"><div class="card-head"><h2>Audit history · case #${ui.auditCase}</h2></div><ul class="timeline">
+        ${audit.map((a) => html`<li><b>${label(a.action)}</b> <span class="badge">${a.from_status || "new"} → ${a.to_status}</span>
+          <div class="muted">${a.at} · ${a.actor}</div>
+          ${Object.entries(a.details).filter(([k, v]) => k !== "evidence_snapshot" && v).map(([k, v]) => html`<div><span class="muted">${label(k)}:</span> ${v}</div>`)}</li>`)}
+      </ul></div>` : ""}</div>`;
   },
 
   async scenarios() {
@@ -124,10 +146,10 @@ const pages = {
     const r = ui.lastReplay;
     const side = (s) => s ? html`#${s.rank} · priority ${s.priority} · confidence ${pct(s.confidence)}${s.review_required ? " · review" : ""}<div class="muted">${label(s.recommended_action)}</div>` : "–";
     return html`<p class="muted">Each replay applies on top of the current picture. Use “Reset demo” for a clean baseline.</p>
-      <div class="grid kpis">${list.map((s) => html`<div class="card scenario"><h2>Scenario ${s.id.toUpperCase()}</h2><b>${s.title}</b>
+      <div class="grid scenarios">${list.map((s) => html`<div class="card scenario"><span class="letter">${s.id.toUpperCase()}</span><h2>${s.title}</h2>
         <span class="muted">${expected[s.id]}</span>${s.applied ? html`<span class="badge good">applied</span>` : ""}
-        <button class="btn" data-replay="${s.id}">Replay ${s.id.toUpperCase()}</button></div>`)}</div>
-      ${r ? html`<div class="card"><h2>What changed after ${r.scenario.toUpperCase()}: ${r.title}</h2><div class="scroll"><table>
+        <button class="btn primary" data-replay="${s.id}">Replay ${s.id.toUpperCase()}</button></div>`)}</div>
+      ${r ? html`<div class="card"><div class="card-head"><h2>What changed after ${r.scenario.toUpperCase()}: ${r.title}</h2></div><div class="scroll"><table>
         <tr><th>DMA</th><th>Before</th><th>After</th></tr>
         ${r.changes.map((c) => html`<tr><td><a href="#queue" data-select="${c.dma_id}">${c.dma_id}</a></td><td>${side(c.before)}</td><td>${side(c.after)}</td></tr>`)}
       </table></div>${r.changes.length ? "" : html`<p>No ranking change.</p>`}</div>` : ""}`;
@@ -141,17 +163,17 @@ const pages = {
       ["impact", "Impact ranker", "Critical sites, population, SLA. Weighted score."],
       ["fusion", "Fusion policy", "Combines roles, handles conflict, sets confidence. Turn off to see the fallback ranker."]];
     const c = model?.report_classifier, t = model?.temporal_detector;
-    return html`<div class="card"><h2>Roles · switch one off to demonstrate resilience</h2><table>
+    return html`<div class="card"><div class="card-head"><h2>Intelligence roles</h2><span class="muted">Switch one off to demonstrate resilience</span></div><table>
         ${roles.map(([id, name, how]) => { const down = state.disabled_roles.includes(id); return html`<tr><td><b>${name}</b><div class="muted">${how}</div></td>
           <td><span class="badge ${down ? "bad" : "good"}">${down ? "unavailable" : "running"}</span></td>
-          <td><button class="btn ghost" data-role="${id}" data-enable="${down}">${down ? "Restore" : "Simulate failure"}</button></td></tr>`; })}
+          <td><button class="btn" data-role="${id}" data-enable="${down}">${down ? "Restore" : "Simulate failure"}</button></td></tr>`; })}
       </table></div>
-      <div class="grid two" style="margin-top:16px">
-        <div class="card"><h2>Report classifier · measured</h2>${c ? html`<p>Held-out phrases: <b>${c.test_examples}</b> · accuracy <b>${pct(c.test_accuracy)}</b> · macro F1 <b>${c.test_macro_f1}</b><br>
+      <div class="grid halves" style="margin-top:16px">
+        <div class="card"><div class="card-head"><h2>Report classifier · measured</h2></div>${c ? html`<p>Held-out phrases: <b>${c.test_examples}</b> · accuracy <b>${pct(c.test_accuracy)}</b> · macro F1 <b>${c.test_macro_f1}</b><br>
           <span class="muted">Training examples ${c.train_examples}. Keyword baseline accuracy ${pct(c.keyword_baseline_accuracy)}. All phrases are synthetic.</span></p>
           <table><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th></tr>${Object.entries(c.per_class).map(([k, v]) => html`<tr><td>${label(k)}</td><td>${v.precision}</td><td>${v.recall}</td><td>${v.f1}</td></tr>`)}</table>`
           : html`<p class="muted">Run python ml/evaluate.py</p>`}</div>
-        <div class="card"><h2>Detector check on constructed cases</h2>${t ? html`<p>${t.cases} synthetic series · leak precision <b>${t.leak_precision}</b> · recall <b>${t.leak_recall}</b></p>
+        <div class="card"><div class="card-head"><h2>Detector check on constructed cases</h2></div>${t ? html`<p>${t.cases} synthetic series · leak precision <b>${t.leak_precision}</b> · recall <b>${t.leak_recall}</b></p>
           <p class="muted">${t.warning}</p>` : html`<p class="muted">Run python ml/evaluate.py</p>`}
           <h3>Load test</h3>${load ? html`<p>${load.requests} requests, ${load.concurrency} concurrent · p50 ${load.latency_ms.p50} ms · p95 ${load.latency_ms.p95} ms · errors ${load.errors}</p>` : html`<p class="muted">Not run yet.</p>`}
           <h3>Reports needing a location check</h3>${unmapped.length ? html`<ul class="clean">${unmapped.map((x) => html`<li>${x.text} <span class="muted">(${x.mapping})</span></li>`)}</ul>` : html`<p class="muted">None.</p>`}</div>
@@ -160,61 +182,73 @@ const pages = {
 
   async health() {
     const [health, rejected, events] = await Promise.all([api("/health"), api("/api/ingest/rejections"), api("/api/events?limit=60")]);
-    return html`<div class="grid two"><div class="card"><h2>Components</h2><p>Overall <span class="badge ${health.status === "ok" ? "good" : "warn"}">${health.status}</span> uptime ${health.uptime_s}s · ${health.policy_version}</p>
+    return html`<div class="grid two"><div class="card"><div class="card-head"><h2>Components</h2></div><p>Overall <span class="badge ${health.status === "ok" ? "good" : "warn"}">${health.status}</span> uptime ${health.uptime_s}s · ${health.policy_version}</p>
         <table>${Object.entries({ api: health.components.api, database: health.components.database, ingest: health.components.ingest, ...health.components.roles })
           .map(([k, v]) => html`<tr><td>${k}</td><td><span class="badge ${v === "ok" ? "good" : "bad"}">${v}</span></td></tr>`)}</table>
         <p><a href="/health" target="_blank" rel="noopener">/health</a> · <a href="/metrics" target="_blank" rel="noopener">/metrics</a> · <a href="/docs" target="_blank" rel="noopener">API docs</a></p></div>
-      <div class="card"><h2>Upload CSV</h2><p class="muted">Rows are validated; bad rows are rejected and logged.</p>
+      <div class="card"><div class="card-head"><h2>Upload CSV</h2></div><p class="muted">Rows are validated; bad rows are rejected and logged.</p>
         <select id="upload-kind"><option value="metrics">DMA metrics</option><option value="reports">Citizen reports</option></select>
-        <input type="file" id="upload-file" accept=".csv"><div class="actions"><button class="btn" data-upload>Upload</button></div></div></div>
-      <div class="card" style="margin-top:16px"><h2>Rejected rows</h2><div class="scroll"><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>
+        <input type="file" id="upload-file" accept=".csv"><div class="actions"><button class="btn primary" data-upload>Upload</button></div></div></div>
+      <div class="card" style="margin-top:16px"><div class="card-head"><h2>Rejected rows</h2></div><div class="scroll"><table><tr><th>Source</th><th>Line</th><th>Reason</th></tr>
         ${rejected.map((r) => html`<tr><td>${r.source}</td><td>${r.line}</td><td>${r.reason}</td></tr>`)}</table></div></div>
-      <div class="card" style="margin-top:16px"><h2>Recent events</h2><pre>${events.map((e) => JSON.stringify(e)).join("\n")}</pre></div>`;
+      <div class="card" style="margin-top:16px"><div class="card-head"><h2>Recent events</h2></div><pre>${events.map((e) => JSON.stringify(e)).join("\n")}</pre></div>`;
   },
 };
 
 // ---------- DMA detail ----------
 function chart(title, series, key) {
   const values = series.map((r) => r[key]), min = Math.min(...values), span = Math.max(...values) - min || 1;
-  const x = (i) => 4 + (i * 292) / Math.max(1, values.length - 1), y = (v) => 82 - ((v - min) / span) * 72;
+  const x = (i) => 4 + (i * 292) / Math.max(1, values.length - 1), y = (v) => 88 - ((v - min) / span) * 78;
   const points = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
-  const dots = series.map((r, i) => r.source === "observed" ? html`<circle cx="${x(i)}" cy="${y(values[i])}" r="3" fill="#19e3c2"><title>${r.ts}: ${values[i]}</title></circle>` : "");
-  return html`<div><div class="muted">${title} · latest ${values.at(-1)}</div><svg class="chart" viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="${title}">
-    <polyline points="${points}" fill="none" stroke="#2fb6ff" stroke-width="2"/>${dots}</svg></div>`;
+  const dots = series.map((r, i) => r.source === "observed" ? html`<circle cx="${x(i)}" cy="${y(values[i])}" r="3.5" fill="var(--accent)"><title>${r.ts}: ${values[i]}</title></circle>` : "");
+  return html`<div class="chart-box"><span class="muted">${title}</span><b>${values.at(-1)}</b><svg class="chart" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="${title}">
+    <polygon points="4,96 ${points} 296,96" fill="var(--accent-2)" opacity=".12"/>
+    <polyline points="${points}" fill="none" stroke="var(--accent-2)" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}</svg></div>`;
 }
+
+const MOVE_LABEL = { assigned: "Reassign", acknowledged: "Acknowledge", in_progress: "Start work", resolved: "Resolve", escalated: "Escalate" };
 
 async function detailPanel(id) {
   const d = await api(`/api/dmas/${encodeURIComponent(id)}`), item = d.item, roles = item.roles, c = d.case;
   const series = d.series.map((r) => ({ ...r, loss: Math.round((r.inflow_kl - r.metered_consumption_kl) * 10) / 10 }));
   const next = { assigned: ["acknowledged", "escalated"], acknowledged: ["in_progress", "escalated"], in_progress: ["resolved", "escalated"], escalated: ["assigned", "resolved"] };
-  return html`<h2>Rank #${item.rank} · ${item.dma_id}</h2><div>${item.name} · ${badges(item)}</div>
+  const tabs = [["why", "Why this rank"], ["trend", "Trends"], ["reports", `Reports (${d.reports.length})`], ["alert", "বাংলা সতর্কবার্তা"]];
+  const pane = (key, content) => html`<div data-pane="${key}" ${ui.tab === key ? "" : new Safe("hidden")}>${content}</div>`;
+
+  const caseBox = c
+    ? html`<div class="case-box"><b>Case #${c.id}</b> <span class="badge info">${label(c.status)}</span><div>Owner <b>${c.owner}</b> · crew ${c.crew_id || "not set"}</div><div class="muted">Next: ${c.next_step}</div>
+        <div class="actions"><input id="case-note" placeholder="Action note" maxlength="500" style="flex:1;min-width:180px">
+          ${(next[c.status] || []).includes("resolved") ? html`<select id="case-outcome" aria-label="Outcome when resolving">
+            <option value="">Outcome: not recorded</option><option value="loss_verified">Loss verified on site</option>
+            <option value="false_positive">False positive</option><option value="inconclusive">Inconclusive</option></select>` : ""}</div>
+        <div class="actions">${(next[c.status] || []).map((s) => html`<button class="btn ${s === "escalated" ? "danger" : "primary"}" data-move="${s}" data-case="${c.id}">${MOVE_LABEL[s]}</button>`)}
+          <button class="btn" data-audit="${c.id}">View audit</button></div></div>`
+    : html`<div class="case-box"><div class="muted">No open case. Name the owner and assign it.</div><div class="actions">
+          <input id="case-owner" aria-label="Case owner" value="${d.work_orders.find((w) => w.status !== "closed")?.assignee_role || "crew_lead_night"}" maxlength="80">
+          <button class="btn primary" data-create="${item.dma_id}" data-crew="${item.assignment.crew_id || ""}">Create and assign case</button></div></div>`;
+
+  return html`<div class="detail-head"><div><div class="muted">Rank #${item.rank}</div><h1>${item.dma_id}</h1><div class="muted">${item.name} · as of ${item.as_of}</div><div>${badges(item)}</div></div>
+      ${ring(item.priority, level(item), true)}</div>
     ${item.caveat ? html`<div class="callout warn"><b>Caveat:</b> ${item.caveat}</div>` : ""}
     <div class="callout"><b>Next safe step:</b> ${item.action_text}<div class="muted">${assignmentText(item.assignment)} · nothing is dispatched automatically</div></div>
-    <h3>Why this rank</h3>
-    ${bar("Temporal", roles.temporal.score, !roles.temporal.available)}${bar("Hydraulic", roles.hydraulic.score, !roles.hydraulic.available)}
-    ${bar("Reports", roles.reports.score, !roles.reports.available)}${bar("Impact", roles.impact.score, !roles.impact.available)}
-    <div class="muted">risk ${item.risk ?? "n/a"} · SLA urgency ${roles.impact.sla_score ?? "n/a"} · priority ${item.priority} = 0.75×risk + 0.15×impact + 0.10×SLA</div>
-    <h3>Evidence</h3><ul class="clean">${item.evidence_lines.map((l) => html`<li>${l}</li>`)}</ul>
-    <div class="muted">As of ${item.as_of}. Data flags: ${item.data_flags.join(", ") || "none"}.</div>
-    ${item.conflicts.length ? html`<div class="callout warn"><b>Where signals disagree or are missing</b><ul class="clean">${item.conflicts.map((x) => html`<li>${x}</li>`)}</ul></div>` : ""}
-    <h3>Alternatives considered</h3><ul class="clean">${item.alternatives.map((a) => html`<li>${a}</li>`)}</ul>
-    <div class="muted">Human decides: ${item.human_decides}</div>
-    <h3>Confidence ${pct(item.confidence)}</h3><div class="muted">${item.confidence_steps.join(" → ")}</div>
-    <h3>Trend (green dots are observed; the rest is generated baseline)</h3>
-    <div class="charts">${chart("Night flow kL/h", series, "night_flow_kl_h")}${chart("Apparent loss kL/day", series, "loss")}</div>
-    ${d.reports.length ? html`<h3>Citizen reports</h3><div class="scroll"><table><tr><th>Time</th><th>Channel</th><th>Text</th><th>Class</th><th>Cluster</th></tr>
-      ${d.reports.map((r) => html`<tr><td>${r.ts.slice(5, 16).replace("T", " ")}</td><td>${label(r.channel)}</td><td>${r.text}</td><td>${label(r.category)}</td><td>${r.cluster}</td></tr>`)}</table></div>` : ""}
-    <h3>বাংলা সতর্কবার্তা</h3><div class="callout" lang="bn">${item.bangla_alert}</div>
-    <h3>Case</h3>
-    ${c ? html`<p>#${c.id} · owner <b>${c.owner}</b> · crew ${c.crew_id || "not set"} · <span class="badge info">${label(c.status)}</span><br><span class="muted">Next: ${c.next_step}</span></p>
-        <input id="case-note" placeholder="Action note" maxlength="500" style="width:100%">
-        ${(next[c.status] || []).includes("resolved") ? html`<label class="muted">Outcome when resolving <select id="case-outcome">
-          <option value="">Not recorded</option><option value="loss_verified">Loss verified on site</option>
-          <option value="false_positive">False positive</option><option value="inconclusive">Inconclusive</option></select></label>` : ""}
-        <div class="actions">${(next[c.status] || []).map((s) => html`<button class="btn ${s === "escalated" ? "danger" : ""}" data-move="${s}" data-case="${c.id}">${s === "assigned" ? "Reassign" : s === "in_progress" ? "Start work" : s === "acknowledged" ? "Acknowledge" : s === "resolved" ? "Resolve" : "Escalate"}</button>`)}
-          <button class="btn ghost" data-audit="${c.id}">View audit</button></div>`
-      : html`<div class="actions"><input id="case-owner" placeholder="Owner (e.g. crew_lead_night)" value="${d.work_orders.find((w) => w.status !== "closed")?.assignee_role || "crew_lead_night"}" maxlength="80">
-          <button class="btn" data-create="${item.dma_id}" data-crew="${item.assignment.crew_id || ""}">Create and assign case</button></div>`}`;
+    ${caseBox}
+    <div class="tabs" role="tablist">${tabs.map(([key, name]) => html`<button class="${ui.tab === key ? "active" : ""}" data-tab="${key}" role="tab">${name}</button>`)}</div>
+    ${pane("why", html`<h3>Role scores</h3>
+      ${bar("Temporal", roles.temporal.score, !roles.temporal.available)}${bar("Hydraulic", roles.hydraulic.score, !roles.hydraulic.available)}
+      ${bar("Reports", roles.reports.score, !roles.reports.available)}${bar("Impact", roles.impact.score, !roles.impact.available)}
+      <div class="muted">risk ${item.risk ?? "n/a"} · SLA urgency ${roles.impact.sla_score ?? "n/a"} · priority ${item.priority} = 0.75×risk + 0.15×impact + 0.10×SLA</div>
+      <h3>Evidence</h3><ul class="clean">${item.evidence_lines.map((l) => html`<li>${l}</li>`)}</ul>
+      <div class="muted">Data flags: ${item.data_flags.join(", ") || "none"}</div>
+      ${item.conflicts.length ? html`<div class="callout warn"><b>Where signals disagree or are missing</b><ul class="clean">${item.conflicts.map((x) => html`<li>${x}</li>`)}</ul></div>` : ""}
+      <h3>Alternatives considered</h3><ul class="clean">${item.alternatives.map((a) => html`<li>${a}</li>`)}</ul>
+      <div class="muted">Human decides: ${item.human_decides}</div>
+      <h3>Confidence ${pct(item.confidence)}</h3><div class="chips">${item.confidence_steps.map((step) => html`<span>${step}</span>`)}</div>`)}
+    ${pane("trend", html`<h3>Last 21 days</h3><div class="charts">${chart("Night flow, kL/h", series, "night_flow_kl_h")}${chart("Apparent loss, kL/day", series, "loss")}</div>
+      <p class="muted">Dots are observed readings. The rest is generated baseline.</p>`)}
+    ${pane("reports", d.reports.length ? html`<h3>Citizen reports</h3><div class="scroll"><table><tr><th>Time</th><th>Channel</th><th>Text</th><th>Class</th><th>Cluster</th></tr>
+      ${d.reports.map((r) => html`<tr><td>${r.ts.slice(5, 16).replace("T", " ")}</td><td>${label(r.channel)}</td><td class="bn">${r.text}</td><td><span class="badge">${label(r.category)}</span></td><td class="muted">${r.cluster}</td></tr>`)}</table></div>`
+      : html`<div class="empty">No citizen reports for this area.</div>`)}
+    ${pane("alert", html`<h3>Bangla alert</h3><div class="callout bn" lang="bn">${item.bangla_alert}</div>`)}`;
 }
 
 // ---------- map ----------
@@ -223,7 +257,7 @@ async function drawMap() {
   const map = L.map("leaflet").setView([23.775, 90.398], 12);
   ui.map = map;
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors · synthetic utility data" }).addTo(map);
-  const color = (d) => d.priority >= 50 ? "#e5374a" : d.priority >= 20 ? "#e8920c" : "#139a5f";
+  const color = (d) => d.priority >= 50 ? "#e11d48" : d.priority >= 20 ? "#d99706" : "#059669";
   map.fitBounds(data.dmas.map((d) => [Number(d.centroid_lat), Number(d.centroid_lon)]), { padding: [40, 40] });
   const byId = Object.fromEntries(data.dmas.map((d) => [d.dma_id, d]));
   const popup = (d) => html`<b>#${d.rank} ${d.dma_id}</b><br>${d.name}<br>priority ${d.priority} · confidence ${pct(d.confidence)}<br>
@@ -232,7 +266,7 @@ async function drawMap() {
     onEachFeature: (f, layer) => layer.bindPopup(popup(byId[f.properties.dma_id])) }).addTo(map);
   data.dmas.forEach((d) => L.circleMarker([d.centroid_lat, d.centroid_lon], { radius: 11, color: "#fff", weight: 2, fillColor: color(d), fillOpacity: 0.95 })
     .bindPopup(popup(d)).bindTooltip(`#${d.rank} ${d.dma_id}`).addTo(map));
-  data.sites.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: 5, color: "#12355b", fillColor: "#2fb6ff", fillOpacity: 1, weight: 1 })
+  data.sites.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: 5, color: "#fff", fillColor: "#0891b2", fillOpacity: 1, weight: 1 })
     .bindTooltip(esc(`${s.site_type}: ${s.name}`)).addTo(map));
 }
 
@@ -246,8 +280,8 @@ async function render() {
     const state = await api("/api/state");
     document.getElementById("asof").textContent = `As of ${state.as_of} (scenario replay clock) · ingest ${state.global_ingest_status}`;
     const pill = document.getElementById("status-pill");
-    pill.textContent = state.degraded ? "DEGRADED" : "OPERATIONAL";
-    pill.className = `pill ${state.degraded ? "warn" : "good"}`;
+    pill.textContent = state.degraded ? "Degraded" : "Operational";
+    pill.className = `status ${state.degraded ? "warn" : "good"}`;
     banner(state);
     view.innerHTML = (await pages[page](state)).toString();
     if (page === "map") await drawMap();
@@ -255,6 +289,23 @@ async function render() {
     view.innerHTML = html`<div class="card"><h2>Could not load</h2><p>${error.message}</p></div>`.toString();
   }
 }
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.getElementById("theme").innerHTML = icon(theme === "dark" ? "sun" : "moon").toString();
+  try { localStorage.setItem("aqua-theme", theme); } catch { /* storage can be blocked */ }
+}
+document.querySelectorAll("nav a[data-icon]").forEach((a) => a.insertAdjacentHTML("afterbegin", icon(a.dataset.icon).toString()));
+setTheme((() => { try { return localStorage.getItem("aqua-theme") || "light"; } catch { return "light"; } })());
+document.getElementById("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+// Tabs switch in place so a half-typed case note is not lost.
+document.addEventListener("click", (event) => {
+  const tab = event.target.closest("[data-tab]");
+  if (!tab) return;
+  ui.tab = tab.dataset.tab;
+  document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === tab));
+  document.querySelectorAll("[data-pane]").forEach((el) => { el.hidden = el.dataset.pane !== ui.tab; });
+});
 
 const operator = () => document.getElementById("operator").value.trim() || "Control Room";
 
