@@ -1,0 +1,16 @@
+{
+  "path": "/api/queue",
+  "requests": 1000,
+  "concurrency": 25,
+  "errors": 0,
+  "error_rate_pct": 0.0,
+  "throughput_rps": 393.7,
+  "latency_ms": {
+    "p50": 49.6,
+    "p95": 149.9,
+    "p99": 223.2,
+    "max": 305.5
+  },
+  "run_at": "2026-12-04 11:01 +0600",
+  "target": "docker compose container, same machine"
+}

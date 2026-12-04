@@ -1,0 +1,40 @@
+{"at": "2026-12-04T05:01:41Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 3, "reason": "ts: Value error, Invalid isoformat string: 'not-a-timestamp'"}
+{"at": "2026-12-04T05:01:41Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 4, "reason": "dma_id: unknown DMA 'DMA-XXX-999'"}
+{"at": "2026-12-04T05:01:41Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 5, "reason": "data_quality_flags.0: Input should be 'ok', 'estimated', 'stale', 'interpolated' or 'billing_batch'"}
+{"at": "2026-12-04T05:01:41Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 6, "reason": "metered_consumption_kl: Input should be a valid number, unable to parse string as a number"}
+{"at": "2026-12-04T05:01:41Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 7, "reason": "dma_id: Field required"}
+{"at": "2026-12-04T05:01:41Z", "level": "info", "event": "ingest_completed", "source": "invalid_ingest.csv", "accepted": 0, "rejected": 6}
+{"at": "2026-12-04T05:01:41Z", "level": "info", "event": "fusion_completed", "items": 8, "review_required": 6, "top": "DMA-GUL-014"}
+{"at": "2026-12-04T05:01:41Z", "level": "info", "event": "platform_loaded", "dmas": 8, "as_of": "2025-12-01T18:00:00Z"}
+INFO:     172.22.0.1:37156 - "POST /api/reset HTTP/1.1" 200 OK
+{"at": "2026-12-04T05:01:41Z", "level": "warning", "event": "role_switched", "role": "fusion", "enabled": false}
+{"at": "2026-12-04T05:01:41Z", "level": "info", "event": "fusion_completed", "items": 8, "review_required": 8, "top": "DMA-GUL-014"}
+INFO:     172.22.0.1:37156 - "POST /api/admin/roles/fusion HTTP/1.1" 200 OK
+INFO:     172.22.0.1:37156 - "GET /api/state HTTP/1.1" 200 OK
+INFO:     172.22.0.1:37156 - "GET /api/queue HTTP/1.1" 200 OK
+INFO:     172.22.0.1:37156 - "GET /api/state HTTP/1.1" 200 OK
+INFO:     172.22.0.1:37156 - "GET /api/queue HTTP/1.1" 200 OK
+INFO:     172.22.0.1:37156 - "GET /api/dmas/DMA-DHN-003 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43728 - "GET /health HTTP/1.1" 200 OK
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "dma_master.csv", "accepted": 8, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "dma_metrics.csv", "accepted": 17, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "citizen_reports.csv", "accepted": 5, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "work_orders.csv", "accepted": 4, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "pressure_events.csv", "accepted": 3, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "critical_sites.csv", "accepted": 5, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "crews.csv", "accepted": 5, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "landmark_gazetteer.csv", "accepted": 8, "rejected": 0}
+{"at": "2026-12-04T05:01:44Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 2, "reason": "metered_consumption_kl: Input should be greater than or equal to 0"}
+{"at": "2026-12-04T05:01:44Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 3, "reason": "ts: Value error, Invalid isoformat string: 'not-a-timestamp'"}
+{"at": "2026-12-04T05:01:44Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 4, "reason": "dma_id: unknown DMA 'DMA-XXX-999'"}
+{"at": "2026-12-04T05:01:44Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 5, "reason": "data_quality_flags.0: Input should be 'ok', 'estimated', 'stale', 'interpolated' or 'billing_batch'"}
+{"at": "2026-12-04T05:01:44Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 6, "reason": "metered_consumption_kl: Input should be a valid number, unable to parse string as a number"}
+{"at": "2026-12-04T05:01:44Z", "level": "warning", "event": "ingest_rejected", "source": "invalid_ingest.csv", "line": 7, "reason": "dma_id: Field required"}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "ingest_completed", "source": "invalid_ingest.csv", "accepted": 0, "rejected": 6}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "fusion_completed", "items": 8, "review_required": 6, "top": "DMA-GUL-014"}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "platform_loaded", "dmas": 8, "as_of": "2025-12-01T18:00:00Z"}
+INFO:     172.22.0.1:57826 - "POST /api/reset HTTP/1.1" 200 OK
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "fusion_completed", "items": 8, "review_required": 8, "top": "DMA-GUL-014"}
+{"at": "2026-12-04T05:01:44Z", "level": "info", "event": "scenario_replayed", "scenario": "c", "changed": 2}
+INFO:     172.22.0.1:57842 - "POST /api/scenarios/c HTTP/1.1" 200 OK
+INFO:     172.22.0.1:57854 - "GET /health HTTP/1.1" 200 OK

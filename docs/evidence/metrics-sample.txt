@@ -1,0 +1,16 @@
+aquapulse_event_case_closed_by_work_order 1
+aquapulse_event_case_created 2
+aquapulse_event_case_transition 5
+aquapulse_event_classifier_trained 1
+aquapulse_event_fusion_completed 26
+aquapulse_event_ingest_completed 122
+aquapulse_event_ingest_rejected 78
+aquapulse_event_platform_loaded 13
+aquapulse_event_role_switched 2
+aquapulse_event_scenario_replayed 6
+aquapulse_http_latency_ms_sum 556
+aquapulse_http_requests 87
+aquapulse_ingest_accepted 738
+aquapulse_ingest_rejected 78
+aquapulse_review_required_items 6
+aquapulse_roles_down 0

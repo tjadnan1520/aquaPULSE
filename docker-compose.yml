@@ -1,0 +1,11 @@
+services:
+  aquapulse:
+    build: .
+    image: aquapulse:1.0
+    ports:
+      - "${AQUA_PORT:-8000}:8000"
+    volumes:
+      - aquapulse-data:/srv/var
+    restart: unless-stopped
+volumes:
+  aquapulse-data:

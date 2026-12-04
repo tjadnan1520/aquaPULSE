@@ -1,0 +1,152 @@
+{
+  "report_classifier": {
+    "model": "TF-IDF char_wb 2-4 grams + LogisticRegression(C=10, balanced)",
+    "train_examples": 504,
+    "unique_train_phrases": 72,
+    "test_examples": 40,
+    "test_accuracy": 0.825,
+    "test_macro_f1": 0.819,
+    "grouped_5fold_cv_accuracy_mean": 0.664,
+    "grouped_5fold_cv_accuracy_std": 0.074,
+    "keyword_baseline_accuracy": 0.5,
+    "per_class": {
+      "no_water": {
+        "precision": 0.62,
+        "recall": 1.0,
+        "f1": 0.77,
+        "support": 10
+      },
+      "low_pressure": {
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.89,
+        "support": 10
+      },
+      "visible_leak": {
+        "precision": 0.91,
+        "recall": 1.0,
+        "f1": 0.95,
+        "support": 10
+      },
+      "other": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.67,
+        "support": 10
+      }
+    },
+    "labels": [
+      "no_water",
+      "low_pressure",
+      "visible_leak",
+      "other"
+    ],
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        8,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        10,
+        0
+      ],
+      [
+        4,
+        0,
+        1,
+        5
+      ]
+    ],
+    "errors": [
+      {
+        "text": "panir chap nai bollei chole",
+        "true": "low_pressure",
+        "predicted": "no_water"
+      },
+      {
+        "text": "olpo olpo pani ashtese",
+        "true": "low_pressure",
+        "predicted": "no_water"
+      },
+      {
+        "text": "the water looks muddy",
+        "true": "other",
+        "predicted": "no_water"
+      },
+      {
+        "text": "street light broken",
+        "true": "other",
+        "predicted": "visible_leak"
+      },
+      {
+        "text": "পানি থেকে গন্ধ আসছে",
+        "true": "other",
+        "predicted": "no_water"
+      },
+      {
+        "text": "ড্রেন বন্ধ হয়ে আছে",
+        "true": "other",
+        "predicted": "no_water"
+      },
+      {
+        "text": "office hours please",
+        "true": "other",
+        "predicted": "no_water"
+      }
+    ]
+  },
+  "temporal_detector": {
+    "method": "robust baseline + CUSUM + rules (not trained)",
+    "cases": 400,
+    "by_kind": {
+      "normal": {
+        "series": 100,
+        "flagged_as_leak_pattern": 0
+      },
+      "leak": {
+        "series": 100,
+        "flagged_as_leak_pattern": 93
+      },
+      "surge": {
+        "series": 100,
+        "flagged_as_leak_pattern": 0
+      },
+      "billing": {
+        "series": 100,
+        "flagged_as_leak_pattern": 0
+      }
+    },
+    "leak_precision": 1.0,
+    "leak_recall": 0.93,
+    "injected_leak_size": "night flow +5% to +45%",
+    "warning": "Constructed cases written by the same team as the rules. Not a field accuracy figure."
+  },
+  "holdout": [
+    {
+      "dma_id": "DMA-BRD-005",
+      "expected": "physical_leak_onset",
+      "score": 80,
+      "patterns": [
+        "night_flow_uplift"
+      ],
+      "night_flow_change_pct": 67.4
+    },
+    {
+      "dma_id": "DMA-UTT-011",
+      "expected": "ok",
+      "score": 0,
+      "patterns": [],
+      "night_flow_change_pct": -1.6
+    }
+  ]
+}
