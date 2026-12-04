@@ -53,8 +53,17 @@ function toast(message, isError = false) {
 
 const level = (item) => item.priority >= 50 ? "high" : item.priority >= 20 ? "mid" : "";
 const confidenceBadge = (item) => html`<span class="badge ${item.confidence >= 0.75 ? "good" : item.confidence >= 0.55 ? "warn" : "bad"}">confidence ${pct(item.confidence)}</span>`;
+// Closing a case never changes the rank; this only shows that someone has already acted.
+function caseBadge(item) {
+  const c = ui.caseByDma?.[item.dma_id];
+  if (!c) return "";
+  if (c.status !== "resolved") return html`<span class="badge ${c.status === "escalated" ? "bad" : "info"}">case: ${label(c.status)}</span>`;
+  return item.recommended_action === "monitor"
+    ? html`<span class="badge good">case resolved</span>`
+    : html`<span class="badge warn">resolved, signals still present</span>`;
+}
 function badges(item) {
-  return html`${confidenceBadge(item)}
+  return html`${caseBadge(item)}${confidenceBadge(item)}
     ${item.review_required ? html`<span class="badge warn">review required</span>` : ""}
     ${["stale", "offline"].includes(item.feed_status) ? html`<span class="badge bad">feed ${item.feed_status}</span>` : ""}
     ${item.ranker === "fallback" ? html`<span class="badge bad">fallback ranker</span>` : ""}`;
@@ -213,6 +222,7 @@ async function detailPanel(id) {
   const item = d.item, roles = item.roles, c = d.case;
   const series = d.series.map((r) => ({ ...r, loss: Math.round((r.inflow_kl - r.metered_consumption_kl) * 10) / 10 }));
   const next = { assigned: ["acknowledged", "escalated"], acknowledged: ["in_progress", "escalated"], in_progress: ["resolved", "escalated"], escalated: ["assigned", "resolved"] };
+  const last = ui.caseByDma?.[id]?.status === "resolved" ? ui.caseByDma[id] : null;
   const tabs = [["why", "Why this rank"], ["trend", "Trends"], ["reports", `Reports (${d.reports.length})`], ["alert", "বাংলা সতর্কবার্তা"]];
   const pane = (key, content) => html`<div data-pane="${key}" ${ui.tab === key ? "" : new Safe("hidden")}>${content}</div>`;
 
@@ -225,7 +235,10 @@ async function detailPanel(id) {
         ${(next[c.status] || []).includes("assigned") ? html`<div class="actions"><input id="case-new-owner" aria-label="New owner" value="${c.owner}" maxlength="80"><span class="muted">Owner used on Reassign</span></div>` : ""}
         <div class="actions">${(next[c.status] || []).map((s) => html`<button class="btn ${s === "escalated" ? "danger" : "primary"}" data-move="${s}" data-case="${c.id}">${MOVE_LABEL[s]}</button>`)}
           <button class="btn" data-audit="${c.id}">View audit</button></div></div>`
-    : html`<div class="case-box"><div class="muted">No open case. Name the owner and assign it.</div><div class="actions">
+    : html`<div class="case-box">${last ? html`<div class="callout ${item.recommended_action === "monitor" ? "" : "warn"}" style="margin:0 0 10px"><b>Case #${last.id} resolved.</b>
+            ${item.recommended_action === "monitor" ? "Current readings need monitoring only." : "Current readings still show signals; check that case before sending a crew again."}
+            <div class="actions"><button class="btn" data-audit="${last.id}">View audit</button></div></div>` : ""}
+          <div class="muted">No open case. Name the owner and assign it.</div><div class="actions">
           <input id="case-owner" aria-label="Case owner" value="${d.work_orders.find((w) => w.status !== "closed")?.assignee_role || "crew_lead_night"}" maxlength="80">
           <select id="case-crew" aria-label="Send to crew"><option value="">No crew yet</option>${crews.map((x) => html`<option value="${x.crew_id}" ${x.crew_id === item.assignment.crew_id ? new Safe("selected") : ""}>${x.crew_name} (${label(x.status)})</option>`)}</select>
           <button class="btn primary" data-create="${item.dma_id}">Create and assign case</button></div></div>`;
@@ -280,7 +293,9 @@ async function render() {
   document.getElementById("page-title").textContent = TITLES[page];
   if (ui.map) { ui.map.remove(); ui.map = null; }
   try {
-    const state = await api("/api/state");
+    const [state, cases] = await Promise.all([api("/api/state"), api("/api/cases")]);
+    ui.caseByDma = {};
+    cases.forEach((c) => { ui.caseByDma[c.dma_id] ??= c; }); // newest first
     document.getElementById("asof").textContent = `As of ${state.as_of} (scenario replay clock) · ingest ${state.global_ingest_status}`;
     const pill = document.getElementById("status-pill");
     pill.textContent = state.degraded ? "Degraded" : "Operational";
