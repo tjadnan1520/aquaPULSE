@@ -35,3 +35,11 @@
 A real exception inside any role is caught the same way and logged as `role_failed`.
 
 **Limit:** roles run inside one process, so the switch simulates a failure. A crash of the whole container is handled only by Docker's restart policy. There is no cached read-only mode for a database failure.
+
+## Hosted demo on Render
+
+`render.yaml` describes a free Docker web service with `/health` as the health check. The container listens on `PORT` when the platform sets it.
+
+Limits of the free plan: it sleeps after 15 minutes without traffic and takes about a minute to wake; the filesystem is not persistent, so cases and audit history are lost on restart; 0.1 CPU and 512 MB, so the load-test figures in this repository do not apply to it.
+
+The hosted copy has no login. Anyone with the address can reset the demo or switch roles off.

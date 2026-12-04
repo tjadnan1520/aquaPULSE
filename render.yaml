@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: aquapulse
+    runtime: docker
+    plan: free
+    branch: main
+    healthCheckPath: /health
+    autoDeployTrigger: commit
